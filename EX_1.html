@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stopwatch with Lap</title>
+<style>
+  /* Reset and base */
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    height: 100vh;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+  }
+
+  .container {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 40px 60px 30px;
+    border-radius: 20px;
+    box-shadow:
+      0 8px 32px 0 rgba(31, 38, 135, 0.37),
+      inset 0 0 20px rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    text-align: center;
+    width: 760px;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .container h1 {
+    margin-bottom: 30px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    font-size: 2rem;
+    text-transform: uppercase;
+    color: #e0e7ff;
+  }
+
+  .time {
+    font-size: 3.5rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    margin-bottom: 40px;
+    color: #f0f4ff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    transition: color 0.3s ease;
+    width: 100%;
+  }
+  .time.running {
+    color: #ffd700;
+    text-shadow: 0 0 15px #ffd700;
+  }
+
+  /* Buttons container */
+  .buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    width: 100%;
+    margin-bottom: 30px;
+  }
+
+  button {
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 50px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    transition: all 0.3s ease;
+    box-shadow: 0 6px 15px rgba(255, 255, 255, 0.2);
+    user-select: none;
+    flex: 1;
+    max-width: 110px;
+  }
+
+  #startStop {
+    background: linear-gradient(45deg, #4caf50, #81c784);
+    color: #fff;
+  }
+  #startStop:hover {
+    background: linear-gradient(45deg, #66bb6a, #a5d6a7);
+    box-shadow: 0 0 12px #66bb6a;
+    transform: scale(1.05);
+  }
+
+  #lap {
+    background: linear-gradient(45deg, #2196f3, #64b5f6);
+    color: #fff;
+  }
+  #lap:hover {
+    background: linear-gradient(45deg, #42a5f5, #90caf9);
+    box-shadow: 0 0 12px #42a5f5;
+    transform: scale(1.05);
+  }
+
+  #reset {
+    background: linear-gradient(45deg, #f44336, #e57373);
+    color: #fff;
+  }
+  #reset:hover {
+    background: linear-gradient(45deg, #ef5350, #ef9a9a);
+    box-shadow: 0 0 12px #ef5350;
+    transform: scale(1.05);
+  }
+
+  /* Press effect */
+  button:active {
+    transform: scale(0.95);
+    box-shadow: 0 0 5px rgba(0,0,0,0.2);
+  }
+
+  /* Lap list */
+  .laps {
+    width: 100%;
+    max-height: 180px;
+    overflow-y: auto;
+    text-align: left;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    padding-top: 15px;
+  }
+
+  .lap {
+    font-size: 1.1rem;
+    padding: 6px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    color: #dbe9ff;
+    display: flex;
+    justify-content: space-between;
+    font-family: monospace;
+  }
+
+  .lap:nth-child(odd) {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Stopwatch</h1>
+    <div class="time" id="display">00:00:00.000</div>
+    <div class="buttons">
+      <button id="startStop">Start</button>
+      <button id="lap" disabled>Lap</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="laps" id="laps"></div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsedTime = 0;
+    let timerInterval;
+    let running = false;
+    let lapCount = 0;
+
+    const display = document.getElementById('display');
+    const startStopBtn = document.getElementById('startStop');
+    const resetBtn = document.getElementById('reset');
+    const lapBtn = document.getElementById('lap');
+    const lapsContainer = document.getElementById('laps');
+
+    function timeToString(time) {
+      let diffInHrs = time / 3600000;
+      let hh = Math.floor(diffInHrs);
+
+      let diffInMin = (diffInHrs - hh) * 60;
+      let mm = Math.floor(diffInMin);
+
+      let diffInSec = (diffInMin - mm) * 60;
+      let ss = Math.floor(diffInSec);
+
+      let diffInMs = (diffInSec - ss) * 1000;
+      let ms = Math.floor(diffInMs);
+
+      let formattedHH = hh.toString().padStart(2, '0');
+      let formattedMM = mm.toString().padStart(2, '0');
+      let formattedSS = ss.toString().padStart(2, '0');
+      let formattedMS = ms.toString().padStart(3, '0');
+
+      return `${formattedHH}:${formattedMM}:${formattedSS}.${formattedMS}`;
+    }
+
+    function start() {
+      startTime = Date.now() - elapsedTime;
+      timerInterval = setInterval(() => {
+        elapsedTime = Date.now() - startTime;
+        display.innerHTML = timeToString(elapsedTime);
+      }, 10);
+      running = true;
+      startStopBtn.textContent = 'Stop';
+      display.classList.add('running');
+      lapBtn.disabled = false;
+    }
+
+    function stop() {
+      clearInterval(timerInterval);
+      running = false;
+      startStopBtn.textContent = 'Start';
+      display.classList.remove('running');
+      lapBtn.disabled = true;
+    }
+
+    function reset() {
+      stop();
+      elapsedTime = 0;
+      lapCount = 0;
+      display.innerHTML = '00:00:00.000';
+      lapsContainer.innerHTML = '';
+    }
+
+    function addLap() {
+      lapCount++;
+      const lapTime = timeToString(elapsedTime);
+      const lapElement = document.createElement('div');
+      lapElement.classList.add('lap');
+      lapElement.innerHTML = `<span>Lap ${lapCount}</span><span>${lapTime}</span>`;
+      lapsContainer.prepend(lapElement);
+    }
+
+    startStopBtn.addEventListener('click', () => {
+      if (!running) {
+        start();
+      } else {
+        stop();
+      }
+    });
+
+    resetBtn.addEventListener('click', reset);
+
+    lapBtn.addEventListener('click', () => {
+      if (running) {
+        addLap();
+      }
+    });
+  </script>
+</body>
+</html>
